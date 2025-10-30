@@ -1,0 +1,80 @@
+﻿@model LibraryManagementSystem.Services.CreateUserRequest
+@{
+    ViewData["Title"] = "Create User";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var roles = ViewBag.Roles as List<LibraryManagementSystem.Services.RoleDto> ?? new List<LibraryManagementSystem.Services.RoleDto>();
+}
+
+<nav class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item"><a href="/UserManagement">User Management</a></li>
+        <li class="breadcrumb-item active">Create User</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h3>Create New User</h3>
+            </div>
+            <div class="card-body">
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">
+                        @ViewBag.Error
+                    </div>
+                }
+
+                <form method="post" asp-action="Create">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label">Username *</label>
+                        <input asp-for="UserName" type="text" class="form-control" placeholder="Enter username" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label">Full Name *</label>
+                        <input asp-for="FullName" type="text" class="form-control" placeholder="Enter full name" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label">Email *</label>
+                        <input asp-for="Email" type="email" class="form-control" placeholder="user@example.com" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label">Password *</label>
+                        <input asp-for="Password" type="password" class="form-control" placeholder="Enter password" required minlength="6" />
+                        <small class="form-text text-muted">Minimum 6 characters</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Assign Roles *</label>
+                        @foreach (var role in roles)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="RoleIds"
+                                       value="@role.RoleId"
+                                       id="role_@role.RoleId" />
+                                <label class="form-check-label" for="role_@role.RoleId">
+                                    <strong>@role.RoleName</strong> - @role.Description
+                                </label>
+                            </div>
+                        }
+                        <small class="form-text text-muted">Select at least one role</small>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/UserManagement" class="btn btn-secondary me-md-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Create User</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

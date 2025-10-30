@@ -1,0 +1,234 @@
+﻿@model LibraryManagementSystem.Models.Book
+@{
+    ViewData["Title"] = "Book Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<nav class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item"><a href="/Books">My Books</a></li>
+        <li class="breadcrumb-item active">@Model.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3>@Model.Title</h3>
+                @switch (Model.Status)
+                {
+                    case LibraryManagementSystem.Models.BookStatus.Pending:
+                        <span class="badge bg-warning text-dark fs-6">⏳ Pending Review</span>
+                        break;
+                    case LibraryManagementSystem.Models.BookStatus.Approved:
+                        <span class="badge bg-success fs-6">✓ Approved</span>
+                        break;
+                    case LibraryManagementSystem.Models.BookStatus.Declined:
+                        <span class="badge bg-danger fs-6">✗ Declined</span>
+                        break;
+                }
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Author:</strong></div>
+                    <div class="col-sm-9">@Model.Author</div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Category))
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>Category:</strong></div>
+                        <div class="col-sm-9">
+                            <span class="badge bg-secondary">@Model.Category</span>
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(Model.ISBN))
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>ISBN:</strong></div>
+                        <div class="col-sm-9"><code>@Model.ISBN</code></div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>Description:</strong></div>
+                        <div class="col-sm-9">@Model.Description</div>
+                    </div>
+                }
+
+                <hr>
+
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Submitted By:</strong></div>
+                    <div class="col-sm-9">@Model.SubmittedBy</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Submitted On:</strong></div>
+                    <div class="col-sm-9">@Model.SubmittedDate.ToString("MMMM dd, yyyy 'at' HH:mm")</div>
+                </div>
+
+                @if (Model.ReviewedDate.HasValue)
+                {
+                    <hr>
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>Reviewed On:</strong></div>
+                        <div class="col-sm-9">@Model.ReviewedDate.Value.ToString("MMMM dd, yyyy 'at' HH:mm")</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Documents Section -->
+        @if (Model.Documents.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Supporting Documents (@Model.Documents.Count)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        @foreach (var doc in Model.Documents)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-file-earmark-text"></i>
+                                    <strong>@doc.FileName</strong>
+                                    <br>
+                                    <small class="text-muted">
+                                        Uploaded: @doc.UploadedDate.ToString("MMM dd, yyyy") |
+                                        Size: @((doc.FileSize / 1024.0).ToString("N2")) KB |
+                                         Encrypted
+                                    </small>
+                                </div>
+                                <a href="/Books/DownloadDocument?bookId=@Model.Id&docId=@doc.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-download"></i> Download
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Review History Section -->
+        @if (Model.Reviews.Count > 0)
+        {
+            <div class="card">
+                <div class="card-header">
+                    <h5>Review History (@Model.Reviews.Count)</h5>
+                </div>
+                <div class="card-body">
+                    @foreach (var review in Model.Reviews.OrderByDescending(r => r.ReviewDate))
+                    {
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <strong>@review.ReviewerName</strong>
+                                        <span class="text-muted">(@review.ReviewerRole)</span>
+                                    </div>
+                                    <div>
+                                        @switch (review.Decision)
+                                        {
+                                            case LibraryManagementSystem.Models.BookStatus.Approved:
+                                                <span class="badge bg-success">✓ Approved</span>
+                                                break;
+                                            case LibraryManagementSystem.Models.BookStatus.Declined:
+                                                <span class="badge bg-danger">✗ Declined</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-warning text-dark">⏳ Pending</span>
+                                                break;
+                                        }
+                                    </div>
+                                </div>
+                                <small class="text-muted d-block mb-2">
+                                    @review.ReviewDate.ToString("MMMM dd, yyyy 'at' HH:mm")
+                                </small>
+                                <p class="mb-0">@review.Comments</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Status Card -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5>Status Information</h5>
+            </div>
+            <div class="card-body">
+                @switch (Model.Status)
+                {
+                    case LibraryManagementSystem.Models.BookStatus.Pending:
+                        <div class="alert alert-warning">
+                            <strong>⏳ Pending Review</strong>
+                            <p class="mb-0 mt-2">Your book is awaiting review by an administrator.</p>
+                        </div>
+                        break;
+                    case LibraryManagementSystem.Models.BookStatus.Approved:
+                        <div class="alert alert-success">
+                            <strong>✓ Approved</strong>
+                            <p class="mb-0 mt-2">Your book has been approved and added to the library collection!</p>
+                        </div>
+                        break;
+                    case LibraryManagementSystem.Models.BookStatus.Declined:
+                        <div class="alert alert-danger">
+                            <strong>✗ Declined</strong>
+                            <p class="mb-0 mt-2">Your book submission was declined. Please check the review comments for details.</p>
+                        </div>
+                        break;
+                }
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="card">
+            <div class="card-header">
+                <h5>Quick Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Documents:</span>
+                    <strong>@Model.Documents.Count</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Reviews:</span>
+                    <strong>@Model.Reviews.Count</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Status:</span>
+                    <strong>@Model.Status</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card mt-3">
+            <div class="card-body">
+                <a href="/Books" class="btn btn-outline-secondary w-100">
+                     Back to My Books
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

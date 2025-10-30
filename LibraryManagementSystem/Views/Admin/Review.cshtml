@@ -1,0 +1,292 @@
+﻿@model LibraryManagementSystem.Models.Book
+@{
+    ViewData["Title"] = "Review Book";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<nav class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item"><a href="/Admin">Admin Dashboard</a></li>
+        <li class="breadcrumb-item active">Review Book</li>
+    </ol>
+</nav>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Book Details Card -->
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3>@Model.Title</h3>
+                @switch (Model.Status)
+                {
+                    case LibraryManagementSystem.Models.BookStatus.Pending:
+                        <span class="badge bg-warning text-dark fs-6">⏳ Pending Review</span>
+                        break;
+                    case LibraryManagementSystem.Models.BookStatus.Approved:
+                        <span class="badge bg-success fs-6">✓ Approved</span>
+                        break;
+                    case LibraryManagementSystem.Models.BookStatus.Declined:
+                        <span class="badge bg-danger fs-6">✗ Declined</span>
+                        break;
+                }
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Author:</strong></div>
+                    <div class="col-sm-9">@Model.Author</div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Category))
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>Category:</strong></div>
+                        <div class="col-sm-9">
+                            <span class="badge bg-secondary">@Model.Category</span>
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(Model.ISBN))
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>ISBN:</strong></div>
+                        <div class="col-sm-9"><code>@Model.ISBN</code></div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>Description:</strong></div>
+                        <div class="col-sm-9">@Model.Description</div>
+                    </div>
+                }
+
+                <hr>
+
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Submitted By:</strong></div>
+                    <div class="col-sm-9">@Model.SubmittedBy</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Submitted On:</strong></div>
+                    <div class="col-sm-9">@Model.SubmittedDate.ToString("MMMM dd, yyyy 'at' HH:mm")</div>
+                </div>
+
+                @if (Model.ReviewedDate.HasValue)
+                {
+                    <hr>
+                    <div class="row mb-3">
+                        <div class="col-sm-3"><strong>Reviewed On:</strong></div>
+                        <div class="col-sm-9">@Model.ReviewedDate.Value.ToString("MMMM dd, yyyy 'at' HH:mm")</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Documents Section -->
+        @if (Model.Documents.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Supporting Documents (@Model.Documents.Count)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        @foreach (var doc in Model.Documents)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-file-earmark-text"></i>
+                                    <strong>@doc.FileName</strong>
+                                    <br>
+                                    <small class="text-muted">
+                                        Uploaded: @doc.UploadedDate.ToString("MMM dd, yyyy") |
+                                        Size: @((doc.FileSize / 1024.0).ToString("N2")) KB |
+                                        Encrypted
+                                    </small>
+                                </div>
+                                <a href="/Books/DownloadDocument?bookId=@Model.Id&docId=@doc.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-download"></i> Download
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Previous Reviews -->
+        @if (Model.Reviews.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Previous Reviews (@Model.Reviews.Count)</h5>
+                </div>
+                <div class="card-body">
+                    @foreach (var review in Model.Reviews.OrderByDescending(r => r.ReviewDate))
+                    {
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <strong>@review.ReviewerName</strong>
+                                        <span class="text-muted">(@review.ReviewerRole)</span>
+                                    </div>
+                                    <div>
+                                        @switch (review.Decision)
+                                        {
+                                            case LibraryManagementSystem.Models.BookStatus.Approved:
+                                                <span class="badge bg-success">✓ Approved</span>
+                                                break;
+                                            case LibraryManagementSystem.Models.BookStatus.Declined:
+                                                <span class="badge bg-danger">✗ Declined</span>
+                                                break;
+                                        }
+                                    </div>
+                                </div>
+                                <small class="text-muted d-block mb-2">
+                                    @review.ReviewDate.ToString("MMMM dd, yyyy 'at' HH:mm")
+                                </small>
+                                <p class="mb-0">@review.Comments</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Review Actions Card -->
+        @if (Model.Status == LibraryManagementSystem.Models.BookStatus.Pending)
+        {
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Review Actions</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Approve Form -->
+                    <form method="post" asp-action="Approve" asp-route-id="@Model.Id" class="mb-3">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Approval Comments (Optional)</label>
+                            <textarea name="comments"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Add any comments about this approval..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">
+                             Approve Book
+                        </button>
+                    </form>
+
+                    <hr>
+
+                    <!-- Decline Form -->
+                    <form method="post" asp-action="Decline" asp-route-id="@Model.Id" id="declineForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Reason for Declining *</label>
+                            <textarea name="comments"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Please provide a reason for declining..."
+                                  required
+                                  id="declineComments"></textarea>
+                            <small class="form-text text-danger">Required when declining</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger w-100">
+                             Decline Book
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- Already Reviewed -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Review Status</h5>
+                </div>
+                <div class="card-body">
+                    @switch (Model.Status)
+                    {
+                        case LibraryManagementSystem.Models.BookStatus.Approved:
+                            <div class="alert alert-success mb-0">
+                                <strong>✓ Already Approved</strong>
+                                <p class="mb-0 mt-2">This book has been approved and added to the library.</p>
+                            </div>
+                            break;
+                        case LibraryManagementSystem.Models.BookStatus.Declined:
+                            <div class="alert alert-danger mb-0">
+                                <strong>✗ Already Declined</strong>
+                                <p class="mb-0 mt-2">This book has been declined.</p>
+                            </div>
+                            break;
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Quick Stats -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5>Quick Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Documents:</span>
+                    <strong>@Model.Documents.Count</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Previous Reviews:</span>
+                    <strong>@Model.Reviews.Count</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Status:</span>
+                    <strong>@Model.Status</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back Button -->
+        <div class="card">
+            <div class="card-body">
+                <a href="/Admin" class="btn btn-outline-secondary w-100">
+                    ← Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Validate decline form
+        document.getElementById('declineForm')?.addEventListener('submit', function(e) {
+            const comments = document.getElementById('declineComments').value.trim();
+            if (comments.length === 0) {
+                e.preventDefault();
+                alert('Please provide a reason for declining this book.');
+                return false;
+            }
+        });
+    </script>
+}

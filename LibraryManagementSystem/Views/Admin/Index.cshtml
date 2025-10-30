@@ -1,0 +1,174 @@
+﻿@model List<LibraryManagementSystem.Models.Book>
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var filter = ViewBag.Filter ?? "all";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Admin Dashboard</h2>
+    <div>
+        <span class="badge bg-info me-2">Total: @Model.Count</span>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Filter Buttons -->
+<div class="btn-group mb-3" role="group">
+    <a href="/Admin/Index?filter=all" class="btn @(filter == "all" ? "btn-primary" : "btn-outline-primary")">
+        All Books (@Model.Count)
+    </a>
+    <a href="/Admin/Index?filter=pending" class="btn @(filter == "pending" ? "btn-warning" : "btn-outline-warning")">
+        Pending (@ViewBag.PendingCount)
+    </a>
+    <a href="/Admin/Index?filter=approved" class="btn @(filter == "approved" ? "btn-success" : "btn-outline-success")">
+        Approved (@ViewBag.ApprovedCount)
+    </a>
+    <a href="/Admin/Index?filter=declined" class="btn @(filter == "declined" ? "btn-danger" : "btn-outline-danger")">
+        Declined (@ViewBag.DeclinedCount)
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5">
+                <p class="text-muted">No books found matching the selected filter.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Category</th>
+                            <th>Submitted By</th>
+                            <th>Submitted Date</th>
+                            <th>Status</th>
+                            <th>Documents</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var book in Model)
+                        {
+                            <tr>
+                                <td><strong>@book.Title</strong></td>
+                                <td>@book.Author</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(book.Category))
+                                    {
+                                        <span class="badge bg-secondary">@book.Category</span>
+                                    }
+                                </td>
+                                <td>@book.SubmittedBy</td>
+                                <td>@book.SubmittedDate.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    @switch (book.Status)
+                                    {
+                                        case LibraryManagementSystem.Models.BookStatus.Pending:
+                                            <span class="badge bg-warning text-dark">⏳ Pending</span>
+                                            break;
+                                        case LibraryManagementSystem.Models.BookStatus.Approved:
+                                            <span class="badge bg-success">✓ Approved</span>
+                                            break;
+                                        case LibraryManagementSystem.Models.BookStatus.Declined:
+                                            <span class="badge bg-danger">✗ Declined</span>
+                                            break;
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@book.Documents.Count file(s)</span>
+                                </td>
+                                <td>
+                                    <a href="/Admin/Review/@book.Id" class="btn btn-sm btn-outline-primary">
+                                        @if (book.Status == LibraryManagementSystem.Models.BookStatus.Pending)
+                                        {
+                                            <text>Review</text>
+                                        }
+                                        else
+                                        {
+                                            <text>View</text>
+                                        }
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center bg-light">
+            <div class="card-body">
+                <h3 class="text-primary">@Model.Count</h3>
+                <p class="text-muted mb-0">Total Books</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-warning bg-opacity-10">
+            <div class="card-body">
+                <h3 class="text-warning">@ViewBag.PendingCount</h3>
+                <p class="text-muted mb-0">Pending Review</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-success bg-opacity-10">
+            <div class="card-body">
+                <h3 class="text-success">@ViewBag.ApprovedCount</h3>
+                <p class="text-muted mb-0">Approved</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-danger bg-opacity-10">
+            <div class="card-body">
+                <h3 class="text-danger">@ViewBag.DeclinedCount</h3>
+                <p class="text-muted mb-0">Declined</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}
